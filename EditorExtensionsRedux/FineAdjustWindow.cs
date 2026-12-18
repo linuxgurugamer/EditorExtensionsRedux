@@ -218,6 +218,20 @@ namespace EditorExtensionsRedux
             if (adjType != AdjustmentType.translation || puc != EditorLogic.RootPart)
             {
                 GUILayout.Label(adjTypeStr + Localizer.Format("#LOC_EEX_63"), lstyle, GUILayout.MinWidth(150));
+                if (GUILayout.Button(Localizer.Format("#LOC_EEX_165"), GUILayout.Width(40)))
+                {
+                    switch (adjType)
+                    {
+                        case AdjustmentType.rotation:
+                            rotationZZ = getDelta(rotationdeltaIndex);
+
+                            break;
+                        case AdjustmentType.translation:
+                            offset = getDelta(offsetDeltaIndex);
+
+                            break;
+                    }
+                }
                 if (GUILayout.Button("-", GUILayout.Width(20)))
                 {
                     switch (adjType)
