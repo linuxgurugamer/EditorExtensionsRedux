@@ -11,11 +11,8 @@ namespace EditorExtensionsRedux
         Rect _windowRect = new Rect()
         {
             xMin = Screen.width - 325,
-            xMax = Screen.width - 50,
             yMin = 50,
-            yMax = 50 //0 height, GUILayout resizes it
         };
-
 
         string _windowTitle = string.Empty;
 
@@ -36,7 +33,6 @@ namespace EditorExtensionsRedux
         void OnEnable()
         {
             Log.Debug("FineAdjustWindow OnEnable()");
-
         }
 
         public bool isEnabled()
@@ -52,7 +48,8 @@ namespace EditorExtensionsRedux
 
         void OnDisable()
         {
-
+            if (!awake) awake = true;
+            else Save();
         }
 
         void OnGUI()
@@ -68,11 +65,11 @@ namespace EditorExtensionsRedux
                     tstyle.normal.textColor = Color.yellow;
                 }
                 //_windowRect.yMax = _windowRect.yMin;
-                _windowRect = ClickThruBlocker.GUILayoutWindow(this.GetInstanceID(), _windowRect, WindowContent, _windowTitle, tstyle);
+                _windowRect = ClickThruBlocker.GUILayoutWindow(this.GetInstanceID(), _windowRect, WindowContent, _windowTitle, tstyle, GUILayout.MinWidth(200));
             }
         }
 
-        enum AdjustmentType
+        public enum AdjustmentType
         {
             translation,
             rotation,
@@ -81,14 +78,21 @@ namespace EditorExtensionsRedux
         Part activePuc;
         Part oldActivePuc;
         bool fineAdjustActive = false;
+        bool awake = false;
 
+        const string FILE = "GameData/EditorExtensionsRedux/PluginData/FineAdjust.cfg";
+        const string adjTypeName = "adjType";
+        const string offsetDeltaIndexName = "offsetDeltaIndex";
+        const string rotationDeltaIndexName = "rotationDeltaIndex";
+        const string windowXPositionName = "windowXPosition";
+        const string windowYPositionName = "windowYPosition";
 
         AdjustmentType adjType = AdjustmentType.translation;
         string adjTypeStr = Localizer.Format("#LOC_EEX_56");
         public float offset = 0.01f;
         public float rotationZZ = 1.0f;
-        public int offsetDeltaIndex = 2;
-        public int rotationdeltaIndex = 0;
+        int offsetDeltaIndex = 2;
+        int rotationdeltaIndex = 0;
 
         float getDelta(int i)
         {
@@ -340,9 +344,35 @@ namespace EditorExtensionsRedux
         public void Show()
         {
             Log.Debug("FineAdjustWindow Show()");
+            Load();
             this.enabled = true;
         }
 
+        void Load()
+        {
+            ConfigNode nodeFile = ConfigNode.Load(KSPUtil.ApplicationRootPath + FILE);
+            if (nodeFile != null)
+            {
+                adjType = (AdjustmentType)Convert.ToInt32(nodeFile.GetValue(adjTypeName)); // this is just for the initial viewing, it'll actually get set by the gizmo choice
+                offsetDeltaIndex = Convert.ToInt32(nodeFile.GetValue(offsetDeltaIndexName));
+                rotationdeltaIndex = Convert.ToInt32(nodeFile.GetValue(rotationDeltaIndexName));
+                _windowRect.xMin = Convert.ToSingle(nodeFile.GetValue(windowXPositionName));
+                _windowRect.yMin = Convert.ToSingle(nodeFile.GetValue(windowYPositionName));
+            }
+        }
+
+        void Save()
+        {
+            ConfigNode nodeFile = new ConfigNode();
+
+            nodeFile.AddValue(adjTypeName, ((int)adjType).ToString());
+            nodeFile.AddValue(offsetDeltaIndexName, offsetDeltaIndex.ToString());
+            nodeFile.AddValue(rotationDeltaIndexName, rotationdeltaIndex.ToString());
+            nodeFile.AddValue(windowXPositionName, _windowRect.xMin.ToString());
+            nodeFile.AddValue(windowYPositionName, _windowRect.yMin.ToString());
+
+            nodeFile.Save(KSPUtil.ApplicationRootPath + FILE);
+        }
     }
 
 }
