@@ -11,23 +11,21 @@ namespace EditorExtensionsRedux
 		//public static SettingsWindow Instance { get; private set; }
 		//public bool Visible { get; set; }
 
-		public delegate void WindowDisabledEventHandler ();
+		//public delegate void WindowDisabledEventHandler ();
 
-		public event WindowDisabledEventHandler WindowDisabled;
+		//public event WindowDisabledEventHandler WindowDisabled;
 
-		protected virtual void OnWindowDisabled ()
-		{
-			if (WindowDisabled != null)
-				WindowDisabled ();
-		}
+		//protected virtual void OnWindowDisabled ()
+		//{
+		//	if (WindowDisabled != null)
+		//		WindowDisabled ();
+		//}
 
 		string _windowTitle = Localizer.Format("#LOC_EEX_65");
 
 		Rect _windowRect = new Rect () {
 			xMin = Screen.width - 350,
-			xMax = Screen.width - 50,
 			yMin = 100,
-			yMax = 100 //0 height, GUILayout resizes it
 		};
 
 		//ctor
@@ -51,22 +49,23 @@ namespace EditorExtensionsRedux
 		}
 		#endif
 
-		void CloseWindow ()
+		void CloseWindow()
 		{
 			this.enabled = false;
-			OnWindowDisabled ();
+			//OnWindowDisabled();
 		}
 
-		void OnDisable ()
+		void OnDisable()
 		{
-		}
-
+			if (!awake) awake = true;
+			else Save();
+        }
 
 		void OnGUI ()
 		{
 			if (Event.current.type == EventType.Layout) {
 				//_windowRect.yMax = _windowRect.yMin;
-				_windowRect = ClickThruBlocker.GUILayoutWindow (this.GetInstanceID (), _windowRect, WindowContent, _windowTitle);
+				_windowRect = ClickThruBlocker.GUILayoutWindow (this.GetInstanceID (), _windowRect, WindowContent, _windowTitle, GUILayout.MinWidth(300));
 			}
 		}
 
@@ -79,10 +78,16 @@ namespace EditorExtensionsRedux
 		/// </summary>
 		public void Show ()
 		{
+			Load();
 			this.enabled = true;
 		}
 
-		const string vectFormat = "F3";
+        bool awake = false;
+		const string FILE = "GameData/EditorExtensionsRedux/PluginData/PartInfoWindow.cfg";
+        const string windowXPositionName = "windowXPosition";
+        const string windowYPositionName = "windowYPosition";
+
+        const string vectFormat = "F3";
 		//GUILayoutOption[] settingsLabelLayout = new GUILayoutOption[] { GUILayout.MinWidth (150) };
 		private int _toolbarInt = 0;
 		private string[] _toolbarStrings = { "Part", "strut", "srfAttach", "attachNodes", "camera" };
@@ -158,8 +163,8 @@ namespace EditorExtensionsRedux
 			GUILayout.EndVertical ();//end main content
 
 			if (GUILayout.Button (Localizer.Format("#LOC_EEX_51"))) {
-				this.enabled = false;
-			}
+				CloseWindow();
+            }
 
 			GUI.DragWindow ();
 		}
@@ -318,6 +323,25 @@ namespace EditorExtensionsRedux
 			GUILayout.Label (string.Format("{0}" + ":" + " {1}", label, value));
 		}
 
-	}
+        void Load()
+        {
+            ConfigNode nodeFile = ConfigNode.Load(KSPUtil.ApplicationRootPath + FILE);
+            if (nodeFile != null)
+            {
+                _windowRect.xMin = Convert.ToSingle(nodeFile.GetValue(windowXPositionName));
+                _windowRect.yMin = Convert.ToSingle(nodeFile.GetValue(windowYPositionName));
+            }
+        }
+
+        void Save()
+        {
+            ConfigNode nodeFile = new ConfigNode();
+
+            nodeFile.AddValue(windowXPositionName, _windowRect.xMin.ToString());
+            nodeFile.AddValue(windowYPositionName, _windowRect.yMin.ToString());
+
+            nodeFile.Save(KSPUtil.ApplicationRootPath + FILE);
+        }
+    }
 }
 
